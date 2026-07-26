@@ -139,5 +139,3 @@ python -m pytest tests/ -v
 MIT — free to use, modify, and share.
 
 ---
-
-> Built as a portfolio project. Questions or ideas? Open an issue!
