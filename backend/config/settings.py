@@ -1,4 +1,4 @@
-# Audio Transcription Studio
+# Transcribo
 # Configuration module — loads from .env with sensible defaults
 
 import os

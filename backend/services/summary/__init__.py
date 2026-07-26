@@ -1,4 +1,4 @@
-# Audio Transcription Studio — Summary Service
+# Transcribo — Summary Service
 # Generates summaries and key points from transcribed audio.
 
 from .service import generate_summary

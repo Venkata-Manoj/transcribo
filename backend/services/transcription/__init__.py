@@ -1,4 +1,4 @@
-# Audio Transcription Studio — Transcription Service
+# Transcribo — Transcription Service
 #
 # Groq-powered speech-to-text transcription service.
 # Provides chunk-based and batch transcription with retry logic.

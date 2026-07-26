@@ -1,6 +1,6 @@
-# Audio Transcription Studio 🎤
+# Transcribo 🎤
 
-**Local-first AI pipeline** — upload audio, get transcripts, summaries, Telugu explanations in English letters, and downloadable exports (TXT/DOCX/PDF).
+**Local-first AI audio pipeline** — upload audio, get transcripts, summaries, Telugu explanations in English letters, and downloadable exports (TXT/DOCX/PDF).
 
 Built for single-user local use. No sign-in, no cloud storage, no complexity.
 
@@ -27,7 +27,7 @@ Built for single-user local use. No sign-in, no cloud storage, no complexity.
 
 ```bash
 git clone <your-repo-url>
-cd audio-transcription-studio
+cd transcribo
 python3 -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -61,7 +61,7 @@ Open **http://localhost:8000** in your browser.
 ## 📁 Project Structure
 
 ```
-audio-transcription-studio/
+transcribo/
 ├── app/                        # Frontend
 │   └── ui/index.html           # Glassmorphism UI
 ├── backend/

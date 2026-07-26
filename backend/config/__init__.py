@@ -1,1 +1,1 @@
-# Audio Transcription Studio — Configuration Package
+# Transcribo — Configuration Package

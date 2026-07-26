@@ -1,5 +1,5 @@
 """
-Merge Service — Audio Transcription Studio
+Merge Service — Transcribo
 ============================================
 
 Takes a list of chunk transcription results (each with free-form text and

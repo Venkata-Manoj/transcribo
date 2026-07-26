@@ -1,4 +1,4 @@
-"""FastAPI application — Audio Transcription Studio main entry point."""
+"""FastAPI application — Transcribo main entry point."""
 
 import json
 import logging
@@ -27,7 +27,7 @@ logging.basicConfig(
 logger = logging.getLogger("audio-studio")
 
 # ─── App ──────────────────────────────────────────────────────────────────────
-app = FastAPI(title="Audio Transcription Studio", version="1.0.0")
+app = FastAPI(title="Transcribo", version="1.0.0")
 
 # In-memory session store
 sessions: dict[str, dict] = {}
@@ -287,14 +287,14 @@ async def index():
     html_path = Path(__file__).resolve().parent.parent / "app" / "ui" / "index.html"
     if html_path.exists():
         return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
-    return HTMLResponse(content="<h1>Audio Transcription Studio</h1><p>UI not built yet.</p>")
+    return HTMLResponse(content="<h1>Transcribo</h1><p>UI not built yet.</p>")
 
 
 # ─── Startup ────────────────────────────────────────────────────────────
 
 @app.on_event("startup")
 async def startup():
-    logger.info("Audio Transcription Studio starting...")
+    logger.info("Transcribo starting...")
     logger.info(f"GROQ_API_KEY set: {bool(settings.GROQ_API_KEY)}")
     if not settings.GROQ_API_KEY:
         logger.warning("GROQ_API_KEY not set! Transcription and LLM will fail.")

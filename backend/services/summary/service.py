@@ -1,5 +1,5 @@
 """
-Summary Service — Audio Transcription Studio
+Summary Service — Transcribo
 =============================================
 
 Takes a merged transcript text and sends it to a Groq-hosted LLM

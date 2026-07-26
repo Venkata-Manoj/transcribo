@@ -85,7 +85,7 @@ def export_txt(
     """Export as plain text. Returns file path."""
     lines = []
     lines.append("=" * 60)
-    lines.append("Audio Transcription Studio — Transcript & Summary")
+    lines.append("Transcribo — Transcript & Summary")
     lines.append(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     lines.append("=" * 60)
     lines.append("")
@@ -142,7 +142,7 @@ def export_docx(
     doc = Document()
 
     # Title
-    title = doc.add_heading("Audio Transcription Studio", level=0)
+    title = doc.add_heading("Transcribo", level=0)
     p = doc.add_paragraph(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     p.runs[0].font.size = Pt(10)
     p.runs[0].font.color.rgb = RGBColor(120, 120, 120)
@@ -200,7 +200,7 @@ def export_pdf(
 
     # Title
     pdf.set_font("Helvetica", "B", 20)
-    pdf.cell(0, 12, "Audio Transcription Studio", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 12, "Transcribo", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     pdf.cell(0, 8, f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(6)

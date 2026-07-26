@@ -1,5 +1,5 @@
 """
-Audio Transcription Studio — Groq Transcription Service
+Transcribo — Groq Transcription Service
 
 Transcribes audio chunks using Groq's speech-to-text API (Whisper).
 Provides per-chunk transcription and batch processing with progress
