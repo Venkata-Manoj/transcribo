@@ -8,24 +8,38 @@ from typing import Optional
 from docx import Document
 from docx.shared import Pt, Inches, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from fpdf import FPDF
 
 from backend.config.settings import settings
 
 
-class PDFWithTitles(FPDF):
-    """Custom PDF with header/footer."""
-    def header(self):
-        self.set_font("Helvetica", "I", 8)
-        self.set_text_color(120, 120, 120)
-        self.cell(0, 8, "Audio Transcription Studio", align="C")
-        self.ln(4)
+# ─── Helpers ──────────────────────────────────────────────────────────────────
 
-    def footer(self):
-        self.set_y(-15)
-        self.set_font("Helvetica", "I", 8)
-        self.set_text_color(120, 120, 120)
-        self.cell(0, 10, f"Page {self.page_no()}/{{nb}}", align="C")
+
+def _sanitize_for_pdf(text: str) -> str:
+    """Replace Unicode characters not supported by Helvetica with ASCII equivalents."""
+    replacements = {
+        "\u2014": "--",  # em-dash
+        "\u2013": "-",   # en-dash
+        "\u2018": "'",   # left single quote
+        "\u2019": "'",   # right single quote
+        "\u201c": '"',   # left double quote
+        "\u201d": '"',   # right double quote
+        "\u2026": "...", # ellipsis
+        "\u2022": "-",   # bullet
+        "\u00a0": " ",   # non-breaking space
+        "\ufeff": "",    # BOM
+    }
+    for char, replacement in replacements.items():
+        text = text.replace(char, replacement)
+    # Replace remaining non-Latin-1 characters
+    return text.encode("latin-1", errors="replace").decode("latin-1")
+
+
+def _fmt_seconds(sec: float) -> str:
+    """Format seconds to HH:MM:SS."""
+    h, r = divmod(int(sec), 3600)
+    m, s = divmod(r, 60)
+    return f"{h:02d}:{m:02d}:{s:02d}"
 
 
 def _build_timestamp_section(doc: Document, timestamps: list[dict]) -> None:
@@ -42,27 +56,19 @@ def _build_timestamp_section(doc: Document, timestamps: list[dict]) -> None:
         p.add_run(text).font.size = Pt(10)
 
 
-def _fmt_seconds(sec: float) -> str:
-    """Format seconds to HH:MM:SS."""
-    h, r = divmod(int(sec), 3600)
-    m, s = divmod(r, 60)
-    return f"{h:02d}:{m:02d}:{s:02d}"
-
-
-def _pdf_timestamps(pdf: PDFWithTitles, timestamps: list[dict]) -> None:
-    """Add timestamp page(s) to PDF."""
+def _pdf_timestamps(pdf, timestamps: list[dict]) -> None:
+    """Add timestamp page(s) to a FPDF object."""
     pdf.add_page()
-    pdf.set_font("Helvetica", "B", 16)
+    pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 10, "Timestamps", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
-    pdf.set_font("Helvetica", "", 10)
     for t in timestamps:
         start_fmt = _fmt_seconds(t.get("start", 0))
         text = t.get("text", "")
         pdf.set_font("Helvetica", "B", 10)
         pdf.cell(0, 6, f"[{start_fmt}]", new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("Helvetica", "", 10)
-        pdf.multi_cell(0, 6, text)
+        pdf.multi_cell(0, 6, _sanitize_for_pdf(text))
         pdf.ln(2)
 
 
@@ -117,7 +123,6 @@ def export_txt(
         Path(output_path).write_text(text, encoding="utf-8")
         return output_path
 
-    # Default path
     out = settings.EXPORTS_DIR / f"transcript_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
     out.write_text(text, encoding="utf-8")
     return str(out)
@@ -185,52 +190,52 @@ def export_pdf(
     timestamps: list[dict],
     output_path: Optional[str] = None,
 ) -> str:
-    """Export as PDF. Returns file path."""
-    pdf = PDFWithTitles()
+    """Export as PDF with Unicode-safe text, timestamps on separate page."""
+    from fpdf import FPDF
+
+    pdf = FPDF()
     pdf.alias_nb_pages()
     pdf.set_auto_page_break(auto=True, margin=20)
-
-    # Title page
     pdf.add_page()
-    pdf.set_font("Helvetica", "B", 24)
-    pdf.ln(30)
-    pdf.cell(0, 15, "Audio Transcription Studio", align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", "", 12)
-    pdf.cell(0, 10, f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(20)
+
+    # Title
+    pdf.set_font("Helvetica", "B", 20)
+    pdf.cell(0, 12, "Audio Transcription Studio", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 10)
+    pdf.cell(0, 8, f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(6)
 
     # Transcript
-    pdf.add_page()
-    pdf.set_font("Helvetica", "B", 16)
+    pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 10, "Transcript", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
+    pdf.ln(2)
     pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(0, 6, transcript)
+    pdf.multi_cell(0, 6, _sanitize_for_pdf(transcript))
     pdf.ln(6)
 
     # Summary
-    pdf.set_font("Helvetica", "B", 16)
+    pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 10, "Summary", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
+    pdf.ln(2)
     pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(0, 6, summary)
+    pdf.multi_cell(0, 6, _sanitize_for_pdf(summary))
     pdf.ln(6)
 
     # Key Points
-    pdf.set_font("Helvetica", "B", 16)
+    pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 10, "Key Points", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
+    pdf.ln(2)
     pdf.set_font("Helvetica", "", 10)
     for kp in key_points:
-        pdf.cell(0, 6, f"  - {kp}", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, _sanitize_for_pdf(f"  - {kp}"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(6)
 
     # Telugu Explanation
-    pdf.set_font("Helvetica", "B", 16)
+    pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 10, "Telugu Explanation", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
+    pdf.ln(2)
     pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(0, 6, telugu_explanation)
+    pdf.multi_cell(0, 6, _sanitize_for_pdf(telugu_explanation))
 
     # Timestamps (separate section)
     _pdf_timestamps(pdf, timestamps)
@@ -243,6 +248,8 @@ def export_pdf(
     pdf.output(str(out))
     return str(out)
 
+
+# ─── Bundled Export ───────────────────────────────────────────────────────────
 
 def export_all(
     transcript: str,
