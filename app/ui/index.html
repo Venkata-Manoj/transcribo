@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio Transcription Studio</title>
+<style>
+  /* ─── Reset & Base ─────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f8f9fb;
+    color: #1a1a2e;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+  .container { max-width: 820px; width: 100%; }
+
+  /* ─── Glassmorphism ─────────────────────────────────────────────── */
+  .glass {
+    background: rgba(255,255,255,0.75);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.02);
+  }
+  .glass-strong {
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    border: 1px solid rgba(255,255,255,0.6);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.06), 0 1px 4px rgba(0,0,0,0.03);
+  }
+
+  /* ─── Header ─────────────────────────────────────────────────────── */
+  header {
+    text-align: center;
+    padding: 2rem 1.5rem 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  header h1 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #1a1a2e 0%, #4a4a6a 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p { color: #666; font-size: 0.9rem; margin-top: 0.3rem; }
+
+  /* ─── Upload Area ─────────────────────────────────────────────────── */
+  .upload-zone {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    margin-bottom: 1rem;
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: #4a6cf7;
+    background: rgba(74,108,247,0.04);
+    box-shadow: 0 12px 40px rgba(74,108,247,0.08);
+  }
+  .upload-zone.dragover { transform: scale(1.01); }
+  .upload-zone .icon { font-size: 2.4rem; margin-bottom: 0.5rem; opacity: 0.7; }
+  .upload-zone h2 { font-size: 1.05rem; font-weight: 600; color: #333; }
+  .upload-zone p { font-size: 0.85rem; color: #888; margin-top: 0.3rem; }
+  .upload-zone input[type="file"] { display: none; }
+  .upload-zone .file-info {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    color: #4a6cf7;
+    font-weight: 500;
+  }
+
+  /* ─── Controls ────────────────────────────────────────────────────── */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .controls label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.88rem;
+    color: #444;
+    cursor: pointer;
+  }
+  .controls input[type="checkbox"] {
+    width: 16px; height: 16px; accent-color: #4a6cf7;
+  }
+  .btn {
+    padding: 0.55rem 1.4rem;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #4a6cf7;
+    color: #fff;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(74,108,247,0.3); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary {
+    background: #e8eaf0;
+    color: #333;
+  }
+  .btn-secondary:hover:not(:disabled) { background: #dde0e8; box-shadow: none; }
+  .btn-success { background: #10b981; }
+  .btn-success:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(16,185,129,0.3); }
+
+  /* ─── Progress ────────────────────────────────────────────────────── */
+  .progress-section {
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+    display: none;
+  }
+  .progress-section.active { display: block; }
+  .progress-bar-outer {
+    height: 8px;
+    background: #e8eaf0;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 0.6rem;
+  }
+  .progress-bar-inner {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #4a6cf7, #6c8cff);
+    border-radius: 10px;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #666;
+  }
+  .progress-label .stage { font-weight: 500; color: #333; }
+  .progress-label .pct { font-weight: 600; color: #4a6cf7; }
+
+  /* ─── Stages ──────────────────────────────────────────────────────── */
+  .stages {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+  .stage-badge {
+    font-size: 0.72rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 20px;
+    background: #e8eaf0;
+    color: #999;
+    font-weight: 500;
+    transition: all 0.3s ease;
+  }
+  .stage-badge.active {
+    background: #4a6cf7;
+    color: #fff;
+  }
+  .stage-badge.done {
+    background: #10b981;
+    color: #fff;
+  }
+  .stage-badge.error {
+    background: #ef4444;
+    color: #fff;
+  }
+
+  /* ─── Panels ──────────────────────────────────────────────────────── */
+  .panel {
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .panel h3 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #999;
+    margin-bottom: 0.75rem;
+  }
+  .panel .content { font-size: 0.93rem; line-height: 1.65; color: #333; white-space: pre-wrap; }
+  .panel textarea {
+    width: 100%;
+    min-height: 180px;
+    padding: 0.75rem;
+    border: 1px solid #e0e3e8;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    resize: vertical;
+    background: rgba(255,255,255,0.6);
+    transition: border-color 0.2s;
+  }
+  .panel textarea:focus { outline: none; border-color: #4a6cf7; }
+  .panel .actions { margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  .key-points li {
+    list-style: none;
+    padding: 0.4rem 0;
+    font-size: 0.92rem;
+    color: #333;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .key-points li:last-child { border: none; }
+  .key-points li::before { content: "→ "; color: #4a6cf7; font-weight: 600; }
+
+  .download-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  /* ─── Error ───────────────────────────────────────────────────────── */
+  .error-msg {
+    padding: 0.9rem 1.2rem;
+    background: #fef2f2;
+    color: #dc2626;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    margin-bottom: 1rem;
+    display: none;
+    border: 1px solid #fecaca;
+  }
+  .error-msg.show { display: block; }
+
+  /* ─── Utility ──────────────────────────────────────────────────── */
+  .hidden { display: none !important; }
+  .mt-1 { margin-top: 1rem; }
+
+  /* ─── Responsive ──────────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    body { padding: 1rem 0.75rem; }
+    header h1 { font-size: 1.35rem; }
+    .upload-zone { padding: 1.75rem 1rem; }
+    .controls { flex-direction: column; align-items: stretch; }
+    .controls label { justify-content: center; }
+    .btn { text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header class="glass">
+    <h1>Audio Transcription Studio</h1>
+    <p>Upload audio → Transcribe → Explain in Telugu → Export</p>
+  </header>
+
+  <!-- Error -->
+  <div id="error" class="error-msg"></div>
+
+  <!-- Upload -->
+  <div id="uploadZone" class="upload-zone glass">
+    <div class="icon">🎤</div>
+    <h2>Drop your audio file here</h2>
+    <p>or click to browse — MP3, WAV, M4A, AAC, OGG, FLAC</p>
+    <input type="file" id="fileInput" accept=".mp3,.wav,.m4a,.aac,.ogg,.webm,.flac">
+    <div id="fileInfo" class="file-info"></div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls glass-strong">
+    <label><input type="checkbox" id="autoProcess" checked> Auto-process</label>
+    <button id="startBtn" class="btn" disabled>Start Processing</button>
+    <button id="resetBtn" class="btn btn-secondary">Reset</button>
+  </div>
+
+  <!-- Stages -->
+  <div class="stages" id="stages">
+    <span class="stage-badge" data-stage="upload">Upload</span>
+    <span class="stage-badge" data-stage="convert">Convert</span>
+    <span class="stage-badge" data-stage="chunk">Chunk</span>
+    <span class="stage-badge" data-stage="transcribe">Transcribe</span>
+    <span class="stage-badge" data-stage="merge">Merge</span>
+    <span class="stage-badge" data-stage="summarize">Summarize</span>
+    <span class="stage-badge" data-stage="export">Export</span>
+  </div>
+
+  <!-- Progress -->
+  <div id="progressSection" class="progress-section glass">
+    <div class="progress-bar-outer">
+      <div class="progress-bar-inner" id="progressBar"></div>
+    </div>
+    <div class="progress-label">
+      <span class="stage" id="progressStage">Initializing...</span>
+      <span class="pct" id="progressPct">0%</span>
+    </div>
+  </div>
+
+  <!-- Results Area -->
+  <div id="resultsArea">
+
+    <!-- Transcript -->
+    <div id="transcriptPanel" class="panel glass hidden">
+      <h3>📝 Transcript</h3>
+      <textarea id="transcriptText" placeholder="Transcript will appear here..."></textarea>
+      <div class="actions">
+        <button id="editTranscriptBtn" class="btn btn-secondary">Update Summary</button>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div id="summaryPanel" class="panel glass hidden">
+      <h3>📄 Summary</h3>
+      <div class="content" id="summaryText"></div>
+    </div>
+
+    <!-- Key Points -->
+    <div id="keyPointsPanel" class="panel glass hidden">
+      <h3>🔑 Key Points</h3>
+      <ul class="key-points" id="keyPointsList"></ul>
+    </div>
+
+    <!-- Telugu Explanation -->
+    <div id="teluguPanel" class="panel glass hidden">
+      <h3>🌐 Telugu Explanation</h3>
+      <div class="content" id="teluguText"></div>
+    </div>
+
+    <!-- Download -->
+    <div id="downloadPanel" class="panel glass hidden">
+      <h3>⬇️ Download</h3>
+      <div class="download-btns" id="downloadBtns">
+        <button class="btn download-btn" data-fmt="txt">Download TXT</button>
+        <button class="btn btn-success download-btn" data-fmt="docx">Download DOCX</button>
+        <button class="btn download-btn" data-fmt="pdf" style="background:#7c3aed;">Download PDF</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────────
+let state = {
+  sessionId: null,
+  file: null,
+  isProcessing: false,
+  isCompleted: false,
+};
+
+// ─── DOM Refs ────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const uploadZone = $('uploadZone');
+const fileInput = $('fileInput');
+const fileInfo = $('fileInfo');
+const autoProcess = $('autoProcess');
+const startBtn = $('startBtn');
+const resetBtn = $('resetBtn');
+const errorEl = $('error');
+const progressSection = $('progressSection');
+const progressBar = $('progressBar');
+const progressStage = $('progressStage');
+const progressPct = $('progressPct');
+const stages = document.querySelectorAll('.stage-badge');
+const transcriptPanel = $('transcriptPanel');
+const transcriptText = $('transcriptText');
+const editTranscriptBtn = $('editTranscriptBtn');
+const summaryPanel = $('summaryPanel');
+const summaryText = $('summaryText');
+const keyPointsPanel = $('keyPointsPanel');
+const keyPointsList = $('keyPointsList');
+const teluguPanel = $('teluguPanel');
+const teluguText = $('teluguText');
+const downloadPanel = $('downloadPanel');
+const downloadBtns = $('downloadBtns');
+
+// ─── Helpers ────────────────────────────────────────────────────────
+function showError(msg) { errorEl.textContent = msg; errorEl.classList.add('show'); }
+function hideError() { errorEl.classList.remove('show'); }
+
+function resetUI() {
+  hideError();
+  progressSection.classList.remove('active');
+  progressBar.style.width = '0%';
+  progressStage.textContent = '';
+  progressPct.textContent = '0%';
+  document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+  document.querySelectorAll('.stage-badge').forEach(s => { s.classList.remove('active','done','error'); });
+  state.sessionId = null;
+  state.isProcessing = false;
+  state.isCompleted = false;
+  startBtn.disabled = !state.file;
+  startBtn.textContent = 'Start Processing';
+}
+
+function setStageActive(name, status) {
+  stages.forEach(s => {
+    if (s.dataset.stage === name) {
+      s.classList.remove('active', 'done', 'error');
+      if (status) s.classList.add(status);
+    }
+  });
+}
+
+function updateProgress(pct, stage) {
+  progressSection.classList.add('active');
+  progressBar.style.width = pct + '%';
+  progressPct.textContent = Math.round(pct) + '%';
+  progressStage.textContent = stage;
+}
+
+// ─── Upload ──────────────────────────────────────────────────────────
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) handleFile(fileInput.files[0]); });
+
+function handleFile(file) {
+  const validExts = ['.mp3','.wav','.m4a','.aac','.ogg','.webm','.flac'];
+  const ext = '.' + file.name.split('.').pop().toLowerCase();
+  if (!validExts.includes(ext)) {
+    showError(`Unsupported format "${ext}". Use: ${validExts.join(', ')}`);
+    return;
+  }
+  const sizeMB = (file.size / (1024*1024)).toFixed(1);
+  if (file.size > 200 * 1024 * 1024) {
+    showError(`File too large (${sizeMB} MB). Max: 200 MB.`);
+    return;
+  }
+  hideError();
+  state.file = file;
+  fileInfo.textContent = `${file.name} (${sizeMB} MB)`;
+  startBtn.disabled = false;
+  resetUI();
+
+  if (autoProcess.checked) {
+    startProcessing();
+  }
+}
+
+// ─── Processing ──────────────────────────────────────────────────────
+startBtn.addEventListener('click', startProcessing);
+resetBtn.addEventListener('click', () => {
+  state.file = null;
+  state.sessionId = null;
+  fileInput.value = '';
+  fileInfo.textContent = '';
+  startBtn.disabled = true;
+  resetUI();
+});
+
+async function startProcessing() {
+  if (!state.file || state.isProcessing) return;
+  state.isProcessing = true;
+  state.isCompleted = false;
+  startBtn.disabled = true;
+  startBtn.textContent = 'Processing...';
+  hideError();
+
+  try {
+    // 1. Upload
+    setStageActive('upload', 'active');
+    updateProgress(5, 'Uploading...');
+    const formData = new FormData();
+    formData.append('file', state.file);
+    const uploadRes = await fetch('/api/upload', { method: 'POST', body: formData });
+    if (!uploadRes.ok) {
+      const err = await uploadRes.json();
+      throw new Error(err.detail || 'Upload failed');
+    }
+    const uploadData = await uploadRes.json();
+    state.sessionId = uploadData.session_id;
+    setStageActive('upload', 'done');
+
+    // 2. Process
+    const processForm = new FormData();
+    processForm.append('auto', 'true');
+    const processRes = await fetch(`/api/process/${state.sessionId}`, { method: 'POST', body: processForm });
+    if (!processRes.ok) {
+      const err = await processRes.json();
+      throw new Error(err.detail || 'Processing failed');
+    }
+    const result = await processRes.json();
+
+    // 3. Display results
+    setStageActive('convert', 'done');
+    setStageActive('chunk', 'done');
+    setStageActive('transcribe', 'done');
+    setStageActive('merge', 'done');
+    setStageActive('summarize', 'done');
+    updateProgress(100, 'Complete!');
+
+    // Transcript
+    if (result.transcript) {
+      transcriptText.value = result.transcript;
+      transcriptPanel.classList.remove('hidden');
+    }
+    // Summary
+    if (result.summary) {
+      summaryText.textContent = result.summary;
+      summaryPanel.classList.remove('hidden');
+    }
+    // Key Points
+    if (result.key_points && result.key_points.length) {
+      keyPointsList.innerHTML = result.key_points.map(kp => `<li>${kp}</li>`).join('');
+      keyPointsPanel.classList.remove('hidden');
+    }
+    // Telugu
+    if (result.telugu_explanation) {
+      teluguText.textContent = result.telugu_explanation;
+      teluguPanel.classList.remove('hidden');
+    }
+
+    // 4. Export
+    setStageActive('export', 'active');
+    const exportRes = await fetch(`/api/export/${state.sessionId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'formats=txt,docx,pdf',
+    });
+    if (exportRes.ok) {
+      downloadPanel.classList.remove('hidden');
+      setStageActive('export', 'done');
+    }
+
+    state.isCompleted = true;
+    state.isProcessing = false;
+    startBtn.textContent = 'Completed ✓';
+
+  } catch (err) {
+    showError(err.message);
+    state.isProcessing = false;
+    startBtn.disabled = false;
+    startBtn.textContent = 'Retry';
+    setStageActive('upload', 'error');
+  }
+}
+
+// ─── Edit Transcript & Re-summarize ──────────────────────────────────
+editTranscriptBtn.addEventListener('click', async () => {
+  if (!state.sessionId || !transcriptText.value.trim()) return;
+  try {
+    const formData = new FormData();
+    formData.append('transcript', transcriptText.value);
+    const res = await fetch(`/api/update-transcript/${state.sessionId}`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) throw new Error('Failed to update');
+    const data = await res.json();
+    if (data.summary) summaryText.textContent = data.summary;
+    editTranscriptBtn.textContent = '✓ Updated';
+    setTimeout(() => { editTranscriptBtn.textContent = 'Update Summary'; }, 2000);
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+// ─── Downloads ───────────────────────────────────────────────────────
+downloadBtns.addEventListener('click', async (e) => {
+  const btn = e.target.closest('.download-btn');
+  if (!btn || !state.sessionId) return;
+  const fmt = btn.dataset.fmt;
+  try {
+    const res = await fetch(`/api/download/${state.sessionId}/${fmt}`);
+    if (!res.ok) throw new Error('Download failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `transcript.${fmt}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showError(err.message);
+  }
+});
+</script>
+</body>
+</html>
