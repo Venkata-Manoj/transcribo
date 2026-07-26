@@ -104,11 +104,11 @@ def _build_transcription_payload(chunk_path: str) -> dict:
     """
     return {
         "model": settings.TRANSCRIPTION_MODEL,
-        "file": Path(chunk_path).read_bytes(),
+        "file": ("chunk.wav", Path(chunk_path).read_bytes(), "audio/wav"),
         "response_format": "verbose_json",
         "timestamp_granularities": ["segment"],
-        "language": None,   # auto-detect
-        "temperature": 0.0,  # deterministic output
+        "language": None,
+        "temperature": 0.0,
     }
 
 
