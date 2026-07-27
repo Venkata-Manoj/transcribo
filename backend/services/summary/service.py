@@ -114,7 +114,7 @@ def _parse_response(content: str | None) -> dict[str, Any]:
     if text.startswith("```"):
         first_newline = text.find("\n")
         if first_newline != -1:
-            text = text[first_newline + 1:]
+            text = text[first_newline + 1 :]
         if text.endswith("```"):
             text = text[:-3].rstrip()
         elif "```" in text:
@@ -147,7 +147,9 @@ def _parse_response(content: str | None) -> dict[str, Any]:
             return m.group(1)
         # Try unquoted value: "key": value (up to comma or closing brace)
         # but avoid matching : [ ... ] arrays
-        m = re.search(rf'"{key}"\s*:\s*"?"((?:(?!",?\s*"[a-z_]":)[^,}}])+)"?"', text, re.DOTALL)
+        m = re.search(
+            rf'"{key}"\s*:\s*"?"((?:(?!",?\s*"[a-z_]":)[^,}}])+)"?"', text, re.DOTALL
+        )
         if m:
             return m.group(1).strip().strip('"')
         return None
@@ -164,16 +166,25 @@ def _parse_response(content: str | None) -> dict[str, Any]:
         if m:
             items = re.findall(r"'([^']*)'", m.group(1))
             if not items:
-                items = [i.strip().strip('"').strip("'")
-                         for i in m.group(1).split(",") if i.strip()]
+                items = [
+                    i.strip().strip('"').strip("'")
+                    for i in m.group(1).split(",")
+                    if i.strip()
+                ]
             return items
         return defaults["key_points"]
 
     try:
         summary = _extract_field(text, "summary") or defaults["summary"]
         key_points = _extract_list(text, "key_points")
-        telugu = _extract_field(text, "telugu_explanation") or defaults["telugu_explanation"]
-        return {"summary": summary, "key_points": key_points, "telugu_explanation": telugu}
+        telugu = (
+            _extract_field(text, "telugu_explanation") or defaults["telugu_explanation"]
+        )
+        return {
+            "summary": summary,
+            "key_points": key_points,
+            "telugu_explanation": telugu,
+        }
     except Exception:
         logger.warning("LLM response could not be parsed: %.200s", content)
         return defaults
@@ -215,8 +226,7 @@ def generate_summary(transcript: str) -> dict[str, Any]:
     api_key = settings.GROQ_API_KEY
     if not api_key:
         raise ValueError(
-            "GROQ_API_KEY is not set. "
-            "Please configure it in your .env file."
+            "GROQ_API_KEY is not set. Please configure it in your .env file."
         )
 
     model = settings.LLM_MODEL
@@ -238,9 +248,7 @@ def generate_summary(transcript: str) -> dict[str, Any]:
         )
     except Exception as exc:
         logger.exception("Groq API call failed")
-        raise RuntimeError(
-            f"Failed to generate summary via Groq: {exc}"
-        ) from exc
+        raise RuntimeError(f"Failed to generate summary via Groq: {exc}") from exc
 
     content = response.choices[0].message.content
     result = _parse_response(content)

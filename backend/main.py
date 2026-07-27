@@ -1,17 +1,13 @@
 """FastAPI application — Transcribo main entry point."""
 
-import json
 import logging
 import os
-import shutil
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
-from fastapi import FastAPI, File, UploadFile, HTTPException, Form, Query
-from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from backend.config.settings import settings
 
@@ -68,6 +64,7 @@ def _update_progress(session: dict, progress: float, stage: str):
 
 # ─── API Routes ───────────────────────────────────────────────────────────────
 
+
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
@@ -81,7 +78,10 @@ async def upload_audio(file: UploadFile = File(...)):
     if ext not in settings.ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported file type '{ext}'. Supported: {', '.join(settings.ALLOWED_EXTENSIONS)}",
+            detail=(
+                f"Unsupported file type '{ext}'. "
+                f"Supported: {', '.join(settings.ALLOWED_EXTENSIONS)}"
+            ),
         )
 
     # Validate size
@@ -90,7 +90,10 @@ async def upload_audio(file: UploadFile = File(...)):
     if size_mb > settings.MAX_UPLOAD_SIZE_MB:
         raise HTTPException(
             status_code=400,
-            detail=f"File too large ({size_mb:.1f} MB). Maximum: {settings.MAX_UPLOAD_SIZE_MB} MB.",
+            detail=(
+                f"File too large ({size_mb:.1f} MB). "
+                f"Maximum: {settings.MAX_UPLOAD_SIZE_MB} MB."
+            ),
         )
 
     # Create session
@@ -122,7 +125,9 @@ async def process_audio(session_id: str, auto: bool = Form(True)):
     session = _get_session(session_id)
 
     if session["status"] in ("processing", "completed"):
-        return JSONResponse(content={"session_id": session_id, "status": session["status"]})
+        return JSONResponse(
+            content={"session_id": session_id, "status": session["status"]}
+        )
 
     # Lazy imports — services are loaded when needed
     try:
@@ -131,6 +136,7 @@ async def process_audio(session_id: str, auto: bool = Form(True)):
         _update_progress(session, 10, "Converting audio")
 
         from backend.services.audio_convert.service import convert_to_wav
+
         converted = convert_to_wav(session["file_path"], session_id)
         session["converted_path"] = converted
         _update_progress(session, 20, "Conversion done")
@@ -138,6 +144,7 @@ async def process_audio(session_id: str, auto: bool = Form(True)):
         # ─── Step 2: Chunk ──────────────────────────────────────────────
         _update_progress(session, 25, "Chunking audio")
         from backend.services.chunking.service import chunk_audio
+
         chunks = chunk_audio(converted, session_id)
         session["chunks"] = chunks
         _update_progress(session, 35, f"Created {len(chunks)} chunks")
@@ -145,6 +152,7 @@ async def process_audio(session_id: str, auto: bool = Form(True)):
         # ─── Step 3: Transcribe ─────────────────────────────────────────
         _update_progress(session, 40, "Transcribing")
         from backend.services.transcription.service import batch_transcribe
+
         transcript_data = batch_transcribe(chunks, session_id)
         session["transcript_data"] = transcript_data
         _update_progress(session, 65, "Transcription complete")
@@ -152,6 +160,7 @@ async def process_audio(session_id: str, auto: bool = Form(True)):
         # ─── Step 4: Merge ──────────────────────────────────────────────
         _update_progress(session, 70, "Merging transcript")
         from backend.services.merge.service import merge_transcripts
+
         merged = merge_transcripts(transcript_data)
         session["merged_text"] = merged["full_text"]
         session["timestamps"] = merged["timestamps"]
@@ -160,6 +169,7 @@ async def process_audio(session_id: str, auto: bool = Form(True)):
         # ─── Step 5: Summarize ──────────────────────────────────────────
         _update_progress(session, 85, "Generating summary")
         from backend.services.summary.service import generate_summary
+
         summary_data = generate_summary(merged["full_text"])
         session["summary"] = summary_data["summary"]
         session["key_points"] = summary_data["key_points"]
@@ -170,15 +180,17 @@ async def process_audio(session_id: str, auto: bool = Form(True)):
         session["status"] = "completed"
         _update_progress(session, 100, "Complete")
 
-        return JSONResponse(content={
-            "session_id": session_id,
-            "status": "completed",
-            "summary": session["summary"],
-            "key_points": session["key_points"],
-            "telugu_explanation": session["telugu_explanation"],
-            "transcript": session["merged_text"],
-            "timestamps": session["timestamps"],
-        })
+        return JSONResponse(
+            content={
+                "session_id": session_id,
+                "status": "completed",
+                "summary": session["summary"],
+                "key_points": session["key_points"],
+                "telugu_explanation": session["telugu_explanation"],
+                "transcript": session["merged_text"],
+                "timestamps": session["timestamps"],
+            }
+        )
 
     except Exception as e:
         session["status"] = "error"
@@ -227,6 +239,7 @@ async def update_transcript(session_id: str, transcript: str = Form(...)):
     # Re-summarize with edited transcript
     if transcript.strip():
         from backend.services.summary.service import generate_summary
+
         summary_data = generate_summary(transcript)
         session["summary"] = summary_data["summary"]
         session["key_points"] = summary_data["key_points"]
@@ -248,6 +261,7 @@ async def export_audio(
     fmt_list = [f.strip() for f in formats.split(",") if f.strip()]
 
     from backend.services.export.service import export_all
+
     exports = export_all(
         transcript=session["merged_text"],
         summary=session["summary"],
@@ -269,7 +283,9 @@ async def download(session_id: str, fmt: str):
         raise HTTPException(404, f"Export not found for format '{fmt}'.")
     media_type_map = {
         "txt": "text/plain",
-        "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "docx": (
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        ),
         "pdf": "application/pdf",
     }
     return FileResponse(
@@ -280,6 +296,7 @@ async def download(session_id: str, fmt: str):
 
 
 # ─── Frontend ────────────────────────────────────────────────────────────
+
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
@@ -292,6 +309,7 @@ async def index():
 
 # ─── Startup ────────────────────────────────────────────────────────────
 
+
 @app.on_event("startup")
 async def startup():
     logger.info("Transcribo starting...")
@@ -302,4 +320,5 @@ async def startup():
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("backend.main:app", host=settings.HOST, port=settings.PORT, reload=True)
