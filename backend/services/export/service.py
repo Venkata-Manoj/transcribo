@@ -1,16 +1,14 @@
-"""Export Service — generates TXT, DOCX, and PDF outputs from transcript + summary data."""
+"""Export Service — generates TXT, DOCX, and PDF outputs
+from transcript + summary data."""
 
-import io
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 from docx import Document
-from docx.shared import Pt, Inches, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt, RGBColor
 
 from backend.config.settings import settings
-
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -19,15 +17,15 @@ def _sanitize_for_pdf(text: str) -> str:
     """Replace Unicode characters not supported by Helvetica with ASCII equivalents."""
     replacements = {
         "\u2014": "--",  # em-dash
-        "\u2013": "-",   # en-dash
-        "\u2018": "'",   # left single quote
-        "\u2019": "'",   # right single quote
-        "\u201c": '"',   # left double quote
-        "\u201d": '"',   # right double quote
-        "\u2026": "...", # ellipsis
-        "\u2022": "-",   # bullet
-        "\u00a0": " ",   # non-breaking space
-        "\ufeff": "",    # BOM
+        "\u2013": "-",  # en-dash
+        "\u2018": "'",  # left single quote
+        "\u2019": "'",  # right single quote
+        "\u201c": '"',  # left double quote
+        "\u201d": '"',  # right double quote
+        "\u2026": "...",  # ellipsis
+        "\u2022": "-",  # bullet
+        "\u00a0": " ",  # non-breaking space
+        "\ufeff": "",  # BOM
     }
     for char, replacement in replacements.items():
         text = text.replace(char, replacement)
@@ -73,6 +71,7 @@ def _pdf_timestamps(pdf, timestamps: list[dict]) -> None:
 
 
 # ─── TXT Export ───────────────────────────────────────────────────────────────
+
 
 def export_txt(
     transcript: str,
@@ -123,12 +122,16 @@ def export_txt(
         Path(output_path).write_text(text, encoding="utf-8")
         return output_path
 
-    out = settings.EXPORTS_DIR / f"transcript_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+    out = (
+        settings.EXPORTS_DIR
+        / f"transcript_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+    )
     out.write_text(text, encoding="utf-8")
     return str(out)
 
 
 # ─── DOCX Export ──────────────────────────────────────────────────────────────
+
 
 def export_docx(
     transcript: str,
@@ -142,7 +145,7 @@ def export_docx(
     doc = Document()
 
     # Title
-    title = doc.add_heading("Transcribo", level=0)
+    doc.add_heading("Transcribo", level=0)
     p = doc.add_paragraph(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     p.runs[0].font.size = Pt(10)
     p.runs[0].font.color.rgb = RGBColor(120, 120, 120)
@@ -175,12 +178,16 @@ def export_docx(
         doc.save(output_path)
         return output_path
 
-    out = settings.EXPORTS_DIR / f"transcript_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
+    out = (
+        settings.EXPORTS_DIR
+        / f"transcript_{datetime.now().strftime('%Y%m%d_%H%M%S')}.docx"
+    )
     doc.save(str(out))
     return str(out)
 
 
 # ─── PDF Export ───────────────────────────────────────────────────────────────
+
 
 def export_pdf(
     transcript: str,
@@ -202,7 +209,13 @@ def export_pdf(
     pdf.set_font("Helvetica", "B", 20)
     pdf.cell(0, 12, "Transcribo", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
-    pdf.cell(0, 8, f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(
+        0,
+        8,
+        f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
     pdf.ln(6)
 
     # Transcript
@@ -244,12 +257,16 @@ def export_pdf(
         pdf.output(output_path)
         return output_path
 
-    out = settings.EXPORTS_DIR / f"transcript_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+    out = (
+        settings.EXPORTS_DIR
+        / f"transcript_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
+    )
     pdf.output(str(out))
     return str(out)
 
 
 # ─── Bundled Export ───────────────────────────────────────────────────────────
+
 
 def export_all(
     transcript: str,
@@ -266,10 +283,16 @@ def export_all(
     results = {}
     for fmt in formats:
         if fmt == "txt":
-            results["txt"] = export_txt(transcript, summary, key_points, telugu_explanation, timestamps)
+            results["txt"] = export_txt(
+                transcript, summary, key_points, telugu_explanation, timestamps
+            )
         elif fmt == "docx":
-            results["docx"] = export_docx(transcript, summary, key_points, telugu_explanation, timestamps)
+            results["docx"] = export_docx(
+                transcript, summary, key_points, telugu_explanation, timestamps
+            )
         elif fmt == "pdf":
-            results["pdf"] = export_pdf(transcript, summary, key_points, telugu_explanation, timestamps)
+            results["pdf"] = export_pdf(
+                transcript, summary, key_points, telugu_explanation, timestamps
+            )
 
     return results

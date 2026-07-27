@@ -6,10 +6,16 @@
 venv/
 env/
 
+# Hermes Agent
+.hermes/
+
 # Python
 __pycache__/
 *.py[cod]
 *.so
+*.egg-info/
+dist/
+build/
 .Python
 
 # Data directories

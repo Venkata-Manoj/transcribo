@@ -112,7 +112,9 @@ def _build_transcription_payload(chunk_path: str) -> dict:
     }
 
 
-def _retry_with_backoff(fn, max_attempts: int = RETRY_MAX_ATTEMPTS) -> groq.types.audio.Transcription:
+def _retry_with_backoff(
+    fn, max_attempts: int = RETRY_MAX_ATTEMPTS
+) -> groq.types.audio.Transcription:
     """Call *fn* repeatedly with exponential backoff on failure.
 
     Parameters
@@ -199,17 +201,21 @@ def _normalise_segments(response) -> list[dict]:
     for seg in raw_segments:
         # seg may be a pydantic model or a plain dict
         if isinstance(seg, dict):
-            normalised.append({
-                "start": float(seg.get("start", 0)),
-                "end": float(seg.get("end", 0)),
-                "text": seg.get("text", ""),
-            })
+            normalised.append(
+                {
+                    "start": float(seg.get("start", 0)),
+                    "end": float(seg.get("end", 0)),
+                    "text": seg.get("text", ""),
+                }
+            )
         else:
-            normalised.append({
-                "start": float(getattr(seg, "start", 0)),
-                "end": float(getattr(seg, "end", 0)),
-                "text": str(getattr(seg, "text", "")),
-            })
+            normalised.append(
+                {
+                    "start": float(getattr(seg, "start", 0)),
+                    "end": float(getattr(seg, "end", 0)),
+                    "text": str(getattr(seg, "text", "")),
+                }
+            )
 
     return normalised
 

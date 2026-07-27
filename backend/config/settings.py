@@ -3,16 +3,20 @@
 
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 
+
 class Settings:
     # Groq
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
-    TRANSCRIPTION_MODEL: str = os.getenv("TRANSCRIPTION_MODEL", "whisper-large-v3-turbo")
+    TRANSCRIPTION_MODEL: str = os.getenv(
+        "TRANSCRIPTION_MODEL", "whisper-large-v3-turbo"
+    )
     LLM_MODEL: str = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
 
     # Audio processing
@@ -35,7 +39,16 @@ class Settings:
     PORT: int = int(os.getenv("PORT", "8000"))
 
     # Allowed audio extensions
-    ALLOWED_EXTENSIONS: set = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".webm", ".mp4", ".flac"}
+    ALLOWED_EXTENSIONS: set = {
+        ".mp3",
+        ".wav",
+        ".m4a",
+        ".aac",
+        ".ogg",
+        ".webm",
+        ".mp4",
+        ".flac",
+    }
     MAX_UPLOAD_SIZE_MB: int = 200
 
     def __init__(self):

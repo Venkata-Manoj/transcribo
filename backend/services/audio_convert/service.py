@@ -1,14 +1,23 @@
 """Audio Conversion Service — converts various formats to standard WAV."""
 
-import subprocess
 import logging
+import subprocess
 from pathlib import Path
 
 from backend.config.settings import settings
 
 logger = logging.getLogger("audio-studio.convert")
 
-SUPPORTED_INPUT_FORMATS = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".webm", ".mp4", ".flac"}
+SUPPORTED_INPUT_FORMATS = {
+    ".mp3",
+    ".wav",
+    ".m4a",
+    ".aac",
+    ".ogg",
+    ".webm",
+    ".mp4",
+    ".flac",
+}
 
 
 def convert_to_wav(input_path_str: str, session_id: str) -> str:
@@ -19,7 +28,10 @@ def convert_to_wav(input_path_str: str, session_id: str) -> str:
         raise FileNotFoundError(f"Input file not found: {input_path}")
 
     if input_path.suffix.lower() not in SUPPORTED_INPUT_FORMATS:
-        raise ValueError(f"Unsupported format: {input_path.suffix}. Supported: {SUPPORTED_INPUT_FORMATS}")
+        raise ValueError(
+            f"Unsupported format: {input_path.suffix}. "
+            f"Supported: {SUPPORTED_INPUT_FORMATS}"
+        )
 
     session_dir = settings.PROCESSED_DIR / session_id
     session_dir.mkdir(parents=True, exist_ok=True)
@@ -29,10 +41,14 @@ def convert_to_wav(input_path_str: str, session_id: str) -> str:
     cmd = [
         "ffmpeg",
         "-y",  # Overwrite output
-        "-i", str(input_path),
-        "-ar", str(settings.TARGET_SAMPLE_RATE),  # Sample rate
-        "-ac", str(settings.TARGET_CHANNELS),      # Mono
-        "-f", "wav",
+        "-i",
+        str(input_path),
+        "-ar",
+        str(settings.TARGET_SAMPLE_RATE),  # Sample rate
+        "-ac",
+        str(settings.TARGET_CHANNELS),  # Mono
+        "-f",
+        "wav",
         str(output_path),
     ]
 

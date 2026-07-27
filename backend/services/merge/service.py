@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 def _normalise_text(text: str) -> str:
     """Lower-case, strip, and collapse whitespace for comparison."""
     import re
+
     # Strip punctuation for comparison so "planning." == "planning"
     clean = re.sub(r"[^\w\s]", "", text).strip().lower()
     return re.sub(r"\s+", " ", clean)
@@ -146,7 +147,8 @@ def merge_transcripts(
                 # chunk so we can figure out how many *segments* to
                 # drop from the current chunk.
                 overlap_text_prev_words = words_prev[-overlap_word_count:]
-                overlap_text_str = " ".join(overlap_text_prev_words)
+                # Build overlap text for reference
+                _ = " ".join(overlap_text_prev_words)
 
                 # Count how many segments from the *current* chunk fall
                 # inside the duplicate region by comparing their text
@@ -169,7 +171,6 @@ def merge_transcripts(
                         seg_text_words = _normalise_text(seg["text"]).split()
                         keep_idx = words_to_drop - running_words
                         if keep_idx > 0 and keep_idx < len(seg_text_words):
-                            kept_words = seg_text_words[keep_idx:]
                             # Only keep the original-capitalisation words
                             orig_words = seg["text"].split()
                             if keep_idx < len(orig_words):
@@ -177,8 +178,8 @@ def merge_transcripts(
                                 # Recalculate end time proportionally
                                 overlap_ratio = keep_idx / len(seg_text_words)
                                 seg["start"] += (
-                                    (seg["end"] - seg["start"]) * overlap_ratio
-                                )
+                                    seg["end"] - seg["start"]
+                                ) * overlap_ratio
                         break
 
                 # Keep only segments that are not duplicates
@@ -203,6 +204,7 @@ def merge_transcripts(
 
 # ── Internal helpers ────────────────────────────────────────────────
 
+
 def _relocate_segments(
     segments: list[dict[str, Any]],
     offset: float,
@@ -211,11 +213,13 @@ def _relocate_segments(
     shifted by *offset* seconds."""
     relocated: list[dict[str, Any]] = []
     for seg in segments:
-        relocated.append({
-            "start": seg.get("start", 0.0) + offset,
-            "end": seg.get("end", 0.0) + offset,
-            "text": seg.get("text", ""),
-        })
+        relocated.append(
+            {
+                "start": seg.get("start", 0.0) + offset,
+                "end": seg.get("end", 0.0) + offset,
+                "text": seg.get("text", ""),
+            }
+        )
     return relocated
 
 
