@@ -4,6 +4,12 @@
 
 Built for single-user local use. No sign-in, no cloud storage, no complexity.
 
+[![CI - Lint](https://github.com/Venkata-Manoj/transcribo/actions/workflows/ci.yml/badge.svg)](https://github.com/Venkata-Manoj/transcribo/actions/workflows/ci.yml)
+[![Tests](https://github.com/Venkata-Manoj/transcribo/actions/workflows/ci.yml/badge.svg?job=test)](https://github.com/Venkata-Manoj/transcribo/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Groq](https://img.shields.io/badge/powered_by-Groq-F55036)](https://groq.com)
+
 ---
 
 ## ✨ Features
