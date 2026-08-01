@@ -97,8 +97,12 @@ def chunk_audio(file_path: str, session_id: str) -> list[dict[str, Any]]:
         )
 
     # ── compute number of chunks ──────────────────────────────────────────
-    # ceil to ensure coverage of the full file
-    num_chunks = max(1, math.ceil(total_duration_sec / step_sec))
+    # Chunk i covers [i*step, i*step + duration). We need the last chunk to
+    # reach the end of the file, so count = ceil((total - duration) / step) + 1.
+    # (max(1, ...) guards files shorter than one chunk; this also avoids
+    # emitting a redundant pure-overlap tail chunk when the file length is an
+    # exact multiple of the step.)
+    num_chunks = max(1, math.ceil((total_duration_sec - duration_sec) / step_sec) + 1)
 
     chunk_dir = _ensure_chunk_dir(session_id)
     chunks: list[dict[str, Any]] = []
