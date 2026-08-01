@@ -17,6 +17,9 @@ __pycache__/
 dist/
 build/
 .Python
+.coverage
+htmlcov/
+.coverage.*
 
 # Data directories
 data/uploads/*
