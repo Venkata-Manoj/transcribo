@@ -1,0 +1,33 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data & logs — managed via Docker volumes
+data/
+logs/
+
+# IDE
+.vscode/
+.idea/
+
+# Env (mounted at runtime via docker-compose)
+.env
+
+# Hermes
+.hermes/
+
+# Docker
+.dockerignore
+Dockerfile
+docker-compose.yml
