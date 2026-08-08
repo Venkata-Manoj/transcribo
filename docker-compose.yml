@@ -1,0 +1,17 @@
+services:
+  transcribo:
+    build: .
+    container_name: transcribo
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist uploads, processed files, exports, and logs across restarts
+      - transcribo_data:/app/data
+      - transcribo_logs:/app/logs
+
+volumes:
+  transcribo_data:
+  transcribo_logs:

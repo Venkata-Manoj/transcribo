@@ -62,6 +62,31 @@ python -m backend.main
 
 Open **http://localhost:8000** in your browser.
 
+### 4. Run with Docker (containerized)
+
+```bash
+# Build & start (uses .env for GROQ_API_KEY, persists data/ and logs/)
+docker compose up -d --build
+```
+
+- Open **http://localhost:8000**
+- Stop: `docker compose down`
+- Data (`data/`) and logs (`logs/`) persist in named volumes across restarts
+- Health check: `docker inspect --format='{{.State.Health.Status}}' transcribo` → `healthy`
+- No Docker Compose? Build and run directly:
+
+```bash
+docker build -t transcribo .
+docker run -d --name transcribo \
+  -p 8000:8000 \
+  --env-file .env \
+  -v transcribo_data:/app/data \
+  -v transcribo_logs:/app/logs \
+  transcribo
+```
+
+> The image installs `ffmpeg` automatically — no host system dependency needed.
+
 ---
 
 ## 📁 Project Structure
@@ -87,6 +112,8 @@ transcribo/
 ├── logs/                       # Application logs
 ├── tests/                      # Test suite
 ├── .env.example                # Environment template
+├── Dockerfile                  # Container image (includes ffmpeg)
+├── docker-compose.yml          # Local deployment (data/logs volumes)
 ├── requirements.txt
 └── README.md
 ```
